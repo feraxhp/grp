@@ -62,7 +62,8 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
     
     let target = args.get_one::<PconfOr<BranchStructure>>("target").unwrap_or_default();
     
-    let (pconf, target) = match target {
+    let owned_pconf ;
+    let (mut pconf, target) = match target {
         DoubleOption::None => (None, None),
         DoubleOption::First(p) => (Some(p), None),
         DoubleOption::Second(t) => (None, Some(t)),
@@ -77,6 +78,12 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
             let repo = GitUtils::discover(".").or_exit(&animation);
             
             let info = as_mynox(repo.autodetect(raw_pconf), &usettings).or_exit(&animation);
+            
+            owned_pconf = Some(usettings.get_pconf_by_name(&info.remote, &animation).or_exit(&animation));
+            pconf = owned_pconf.as_ref();
+            
+            let config = pconf.map(|p| p.to_config());
+            
             let default = repo.get_default_branch(&info.remote, config.as_ref()).map_err(Into::into);
             let default = as_mynox(default, &usettings).or_exit(&animation);
             
