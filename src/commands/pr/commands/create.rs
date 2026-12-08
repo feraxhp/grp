@@ -91,6 +91,7 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
             
             let config = pconf.map(|p| p.to_config());
             
+            animation.change_message("Requesting default branch name");
             let default = repo.get_default_branch(&info.remote, config.as_ref()).map_err(Into::into);
             let default = as_mynox(default, &usettings)
                 .with_details(|etype| {
@@ -110,6 +111,7 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
                 })
                 .or_exit(&animation);
             
+            animation.change_message("gathering and organicing information");
             let repo_structure = RepoStructure {
                 pconf: Some(info.remote),
                 owner: info.owner,
@@ -174,11 +176,12 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
     animation.spinners.get(0).unwrap()
         .println(
             cformat!(
-                "<g>* <y,i>creating pr</y,i> from '<b>{}</b><c>:{}/{}?</c><m>{}</m>' to '<c>{}/{}?</c><m>{}</m>'</>", 
+                "<g>* <y,i>creating pr</y,i>\n    from '<b>{}</b><c>:{}/{}?</c><m>{}</m>'\n    to   {}'<c>{}/{}?</c><m>{}</m>'</>", 
                 &target.repo.pconf.clone().map_or("-".to_string(), |p| p),
                 &origin.repo.owner, 
                 &origin.repo.path, 
                 &origin.branch, 
+                " ".repeat(target.repo.pconf.clone().map_or("-".to_string(), |p| p).len() +1),
                 &target.repo.owner, 
                 &target.repo.path, 
                 &target.branch, 
