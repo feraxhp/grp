@@ -32,7 +32,7 @@ impl Platform {
                     "Unsuported platform",
                     "The given platform is not supoted",
                     => format!("Given platform: -{}-", name),
-                ).extend_notes_with(|| {
+                ).extend_notes_with(|_| {
                     once("Suported repos: ".to_string()).chain(
                         SUPPORTED_REPOS.iter().map(|s| {
                             format!("  - {}", s.2)

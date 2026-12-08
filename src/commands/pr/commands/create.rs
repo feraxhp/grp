@@ -11,6 +11,7 @@ use grp_core::structs::PullRequestOptions;
 use grp_core::structs::BranchIdentifier;
 use grp_core::animation::Animation;
 use grp_core::Platform;
+use mynox::Extend;
 use mynox::Formater;
 use mynox::error;
 
@@ -23,6 +24,7 @@ use crate::commands::core::args::Arguments;
 use crate::animations::animation::Process;
 use crate::animations::animation::Suspend;
 use crate::commands::validations::PconfOr;
+use crate::local::git::error::Git2Errors;
 use crate::system::directories::BasicDir;
 use crate::usettings::structs::Usettings;
 use crate::local::git::utils::GitUtils;
@@ -32,6 +34,7 @@ use crate::local::structs::Local;
 use crate::system::input::Input;
 use crate::errors::ToError;
 use crate::success;
+
 
 pub fn command() -> Command {
         Commands::create(cformat!("Create a <y,i>pull-request</> for the given platform"))
@@ -78,14 +81,34 @@ pub async fn manager(args: &ArgMatches, usettings: Usettings) {
             let repo = GitUtils::discover(".").or_exit(&animation);
             
             let info = as_mynox(repo.autodetect(raw_pconf), &usettings).or_exit(&animation);
+            owned_pconf = match usettings.get_pconf_by_name(&info.remote, &animation) {
+                Ok(p) => Ok(Some(p)),
+                Err(e) if e.is(crate::errors::usettings::nopconf) => Ok(None),
+                Err(e) => Err(e),
+            }.or_exit(&animation);
             
-            owned_pconf = Some(usettings.get_pconf_by_name(&info.remote, &animation).or_exit(&animation));
             pconf = owned_pconf.as_ref();
             
             let config = pconf.map(|p| p.to_config());
             
             let default = repo.get_default_branch(&info.remote, config.as_ref()).map_err(Into::into);
-            let default = as_mynox(default, &usettings).or_exit(&animation);
+            let default = as_mynox(default, &usettings)
+                .with_details(|etype| {
+                    match etype {
+                        Git2Errors::not_found::credentials => Some("Can't auto-detect the pconf".as_tip()),
+                        _ => None
+                    }
+                })
+                .with_notes(|etype| {
+                    match etype {
+                        Git2Errors::not_found::credentials => [
+                            Some("You can especify the pconf runing as:".as_tip()),
+                            Some("grp pr create gh".as_command()),
+                        ],
+                        _ => [None, None]
+                    }.into_iter().flatten()
+                })
+                .or_exit(&animation);
             
             let repo_structure = RepoStructure {
                 pconf: Some(info.remote),

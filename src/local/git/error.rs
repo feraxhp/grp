@@ -2,6 +2,7 @@ use git2::ErrorClass;
 use git2::ErrorCode;
 
 use mynox::Formater;
+use mynox::etypes;
 use mynox::Error;
 use mynox::error;
 
@@ -10,8 +11,42 @@ use crate::errors::ToError;
 
 use super::super::git::structs::Action;
 
-macro_rules! etype {
-    ($lit:literal) => { concat!("git::", $lit) };
+
+etypes! {
+    #[allow(unused)]
+    Git2Errors = "git" {
+        unmaped
+        not_found {
+            upstream
+            reference
+            credentials
+            repository {
+                local
+                base = "base::merge"
+                remote
+            }
+            config {
+                git2
+                default {
+                    pconf
+                }
+            }
+        }
+        already_exist {
+            directory
+            remote
+        }
+        request {
+            unauthorized
+            error
+        }
+        conflict {
+            local
+            remote
+            rebase
+            merge
+        }
+    }
 }
 
 impl ToError for git2::Error {
@@ -31,7 +66,7 @@ impl ToError for git2::Error {
         match (code, class_, message, action) {
             (ErrorCode::NotFound, ErrorClass::Repository, _, _) => {
                 error!{
-                    etype!("not_found::repository::local"), 
+                    Git2Errors::not_found::repository::local, 
                     "The repository can not be found", 
                     "Is this directory a git repository?",
                     format!("» **repo**: _{repo}_"),
@@ -42,7 +77,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::NotFound, ErrorClass::Config, msg, action) if msg.starts_with("-u ") => {
                 error!{
-                    etype!("not_found::upstream"),
+                    Git2Errors::not_found::upstream,
                     "No upstream set",
                     format!("The current branch has no _upstream_ set"),
                     =>
@@ -52,7 +87,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::Exists, ErrorClass::Invalid, msg,Action::Clone) if msg.ends_with("exists and is not an empty directory") => {
                 error!{
-                    etype!("already_exist::directory"),
+                    Git2Errors::already_exist::directory,
                     "Error cloning the remote",
                     format!("The directory already exist: +{repo}+"),
                     =>
@@ -61,7 +96,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::Exists, ErrorClass::Config, _,Action::SetRemote(name, url)) => {
                 error!{
-                    etype!("already_exist::remote"),
+                    Git2Errors::already_exist::remote,
                     "Error setting a new remote",
                     format!("The remote already exist"),
                     =>
@@ -73,7 +108,7 @@ impl ToError for git2::Error {
                 let pconf = config.map_or_else(|| { usettings.map_or("-", |u| &u.default ) }, |e| &e.pconf );
                 
                 error!{
-                    etype!("not_found::repository::remote"),
+                    Git2Errors::not_found::repository::remote,
                     "Error cloning the repository",
                     format!("The repository does not exist"),
                     =>
@@ -87,7 +122,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::GenericError, ErrorClass::Os, message, _) if message == "failed to send request: The server name or address could not be resolved" => {
                 error!{
-                    etype!("request::error"),
+                    Git2Errors::request::error,
                     "Error getting the configuration",
                     "The server name or address could not be resolved",
                     =>
@@ -96,7 +131,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::NotFound, ErrorClass::Config, "no pconf", _) if message == "request failed with status code: 404" => {
                 error!{
-                    etype!("not_found::config::default::pconf"),
+                    Git2Errors::not_found::config::default::pconf,
                     "Error getting the configuration",
                     format!("There is no default pconf configured"),
                 }
@@ -105,7 +140,7 @@ impl ToError for git2::Error {
                 let pconf = config.map_or_else(|| { usettings.map_or("-", |u| &u.default ) }, |e| &e.pconf );
                 
                 let mut er = error!{
-                    etype!("unauthorized"),
+                    Git2Errors::request::unauthorized,
                     "too many redirects or authentication replays",
                     "Please check your token and the repo access",
                     =>
@@ -120,7 +155,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::NotFastForward, ErrorClass::Reference, _, Action::Push) => {
                 error!{
-                    etype!("conflict::remote"),
+                    Git2Errors::conflict::remote,
                     "No fast-forward push",
                     "The branch conflicts with the remote",
                     =>
@@ -130,7 +165,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::Conflict, ErrorClass::Merge, _, Action::Pull) => {
                 error!{
-                    etype!("conflict::local"),
+                    Git2Errors::conflict::local,
                     "No fast-forward pull",
                     "The remote branch conflicts with local changes",
                     =>
@@ -140,7 +175,7 @@ impl ToError for git2::Error {
             }
             (ErrorCode::Unmerged, ErrorClass::Rebase, "unstaged changes exist in workdir", Action::Pull) => {
                 error!{
-                    etype!("conflict::rebase"),
+                    Git2Errors::conflict::rebase,
                     "Rebase operation conflict",
                     "The remote branch conflicts with local changes",
                     =>
@@ -160,7 +195,7 @@ impl ToError for git2::Error {
                 messages.extend(files);
                 
                 Error::new(
-                    etype!("conflict::merge"),
+                    Git2Errors::conflict::merge,
                     "No fast-forward merge",
                     "The merge operation was locked by:",
                     messages,
@@ -172,19 +207,19 @@ impl ToError for git2::Error {
             }
             (ErrorCode::NotFound, ErrorClass::Config, m, _) => {
                 error!{
-                    etype!("not_found::config"),
+                    Git2Errors::not_found::config::git2,
                     "Git interaction error", m,
                 }
             }
             (ErrorCode::NotFound, ErrorClass::Reference, m, _) => { 
                 error!{
-                    etype!("not_found::reference"),
+                    Git2Errors::not_found::reference,
                     "Git interaction error", m,
                 }
             }
             (ErrorCode::NotFound, ErrorClass::Merge, m, Action::Pull) if m.contains("r:") => {
                 error!{
-                    etype!("not_found::branch::local"),
+                    Git2Errors::not_found::repository::base,
                     "No base found to merge",
                     "This happens when the _`local`_ and _`remote`_",
                     "banches don't share a common ancestor",
@@ -193,9 +228,17 @@ impl ToError for git2::Error {
                     "and then *copying your +local changes+* into it.".as_tip_cotinuation(),
                 }
             }
+            (ErrorCode::Auth, ErrorClass::Http, "remote authentication required but no callback set", _) => {
+                error!{
+                    Git2Errors::not_found::credentials,
+                    "Credentials not found",
+                    "You are trying to call a _private_",
+                    "_remote_ with no credentials",
+                }
+            }
             (code, class_, message,action) => {
                 error!{
-                    etype!("unmapped"),
+                    Git2Errors::unmaped,
                     "Unmaped error happends",
                     message,
                     format!("repo: *{}*", repo).as_tip(),

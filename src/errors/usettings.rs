@@ -4,6 +4,9 @@ use mynox::Error;
 use crate::system::directories::{Config, Directories};
 
 
+#[allow(non_upper_case_globals)]
+pub const nopconf: &str = "grp::usetings::nopconf";
+
 pub struct UsettingsError;
 
 impl UsettingsError {
@@ -19,7 +22,7 @@ impl UsettingsError {
         };
         
         Error::new(
-        "grp::usetings::nopconf", 
+        self::nopconf,
             message, 
             "verify your configuration file", 
             empty_iter![], 
