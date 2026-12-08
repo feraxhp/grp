@@ -11,7 +11,7 @@
 
 # Pull Requests
 
-- [ ] Create a pull request
+- [x] Create a pull request
 
 # Pagination
 - [x] move stating page
@@ -21,4 +21,4 @@
     - [x] `2:6` from  page 2 to 6
     - [x] `:3` from page 1 to 3
     - [x] `1:` from page 1 to last
-    - [ ] `1::` from page 1 then skip to last _¿usefull?_
+    - [ ] `1::` from page 1 then skip to last _¿usefull?_ (not planned)

@@ -1,5 +1,11 @@
 ## Whats new
 
+- `*!` fix _pconf_ detection on create pr
+- `*!` fix no credential found when create pr on a private repo
+- `*+` improve print formating of pr resume 
+
+---
+
 ### Create Pull Requests
 
 You can know create pr's directly with grp, 
